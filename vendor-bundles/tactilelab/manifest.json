@@ -1,0 +1,18 @@
+{
+  "name": "指尖解压盒 · TactileLab",
+  "short_name": "指尖解压盒",
+  "description": "67件日常生活解压手作全图鉴：物理手感、真实拟音、零弹窗纯净体验",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b1e24",
+  "theme_color": "#1b1e24",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

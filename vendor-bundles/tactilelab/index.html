@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b1e24" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>指尖解压盒 · TactileLab</title>
+    <meta name="description" content="TactileLab · 67 handcrafted everyday tactile objects with procedural Web Audio acoustics — play instantly in your browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="TactileLab · 67 Everyday Tactile Objects" />
+  <meta property="og:description" content="Wall switches, mechanical keys, clinking ice glass, rainy window squeegee & 63 more procedural tactile objects." />
+  <meta property="og:image" content="https://kaorumiyagawa.github.io/assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://kaorumiyagawa.github.io/assets/og-cover.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.min.css" />
+</head>
+<body data-env="switch-off">
+  <main class="stage-root" id="stageRoot">
+    <!-- Adaptive micro-environment ambient layers -->
+    <div class="env-light-wash" aria-hidden="true"></div>
+    <div class="env-grid" aria-hidden="true"></div>
+    <div class="env-grain" aria-hidden="true"></div>
+
+    <!-- Optional Gallery Back Pill (shown only in Web Gallery Edition) -->
+    <a
+      href="../"
+      class="hud-back-pill"
+      id="galleryBackBtn"
+      hidden
+      aria-label="返回个人游戏作品集"
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="19" y1="12" x2="5" y2="12"></line>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+      <span id="galleryBackLabel">作品集</span>
+    </a>
+
+    <!-- Minimal top-right controls (Language + Focus View + Mute) -->
+    <header class="hud-top">
+      <button
+        type="button"
+        class="lang-pill-btn"
+        id="langToggleBtn"
+        aria-label="Switch to English"
+        title="中 / EN"
+      >EN</button>
+      <button
+        type="button"
+        class="icon-btn"
+        id="cleanModeBtn"
+        aria-label="切换纯净视图"
+        aria-pressed="false"
+        title="纯净视图 (H)"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        id="muteBtn"
+        aria-label="切换声音"
+        aria-pressed="false"
+        title="声音开关 (M)"
+      >
+        <svg class="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg class="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Active toy mounts here -->
+    <section class="toy-viewport" id="toyViewport" aria-live="polite"></section>
+
+    <!-- Zero-annoyance Unlock Overlay (Supporter mode on Web / Rewarded mode on App) -->
+    <div class="unlock-overlay" id="unlockOverlay" aria-hidden="true">
+      <div class="unlock-card">
+        <div class="unlock-badge" id="unlockBadge">精选图鉴 · 零弹窗解锁</div>
+        <h2 class="unlock-title" id="unlockToyTitle">解锁此解压小物</h2>
+        <p class="unlock-desc" id="unlockToyDesc">看 1 次短视频即可永久解锁本件小物，绝无强制弹窗打扰。</p>
+        <button type="button" class="unlock-primary-btn" id="unlockAdBtn">看 1 次视频永久解锁</button>
+        <button type="button" class="unlock-secondary-btn" id="unlockRedeemTrigger">我有支持者兑换码 · 一键解锁全部 67 件</button>
+        <div class="unlock-support-links" id="unlockSupportLinks" hidden></div>
+      </div>
+    </div>
+
+    <!-- Whisper-faint exit pill shown only during Douyin Clean Record Mode -->
+    <button type="button" class="clean-exit-dot" id="cleanExitBtn" aria-label="退出录屏纯净模式" title="退出录屏纯净模式 (H)"></button>
+
+    <!-- Quiet contextual hint above dock -->
+    <div class="hud-hint" id="hudHint">
+      <p class="hint-text" id="hintText"></p>
+    </div>
+
+    <!-- Floating frosted-glass bottom capsule switcher + Collection Drawer trigger -->
+    <nav class="dock-wrap" aria-label="切换解压物件">
+      <div class="dock-shell">
+        <button
+          type="button"
+          class="dock-drawer-btn"
+          id="drawerToggleBtn"
+          aria-label="打开全部收纳盒"
+          aria-expanded="false"
+          title="全部 67 件收纳盒 (G)"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </button>
+        <div class="dock-divider" aria-hidden="true"></div>
+        <div class="dock-capsule" id="dockCapsule" role="tablist"></div>
+      </div>
+    </nav>
+
+    <!-- Frosted-glass Collection Drawer (All 13 Toys) -->
+    <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true">
+      <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="全部解压物件收纳盒">
+        <div class="drawer-header">
+          <div class="drawer-title">
+            <span id="drawerTitleText">指尖解压盒</span>
+            <small id="drawerCount">67 件</small>
+          </div>
+          <div class="drawer-header-actions">
+            <button type="button" class="drawer-vip-btn" id="drawerVipBtn">兑换码全解锁</button>
+            <button type="button" class="drawer-close-btn" id="drawerCloseBtn" aria-label="关闭收纳盒">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="drawer-search-wrap">
+          <svg class="drawer-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="drawerSearch"
+            class="drawer-search-input"
+            placeholder="搜索 67 件日常小物（如：耳机、陀螺、计数器、磁铁、啤酒…）"
+            autocomplete="off"
+          />
+        </div>
+        <div class="drawer-filters" id="drawerFilters" role="tablist" aria-label="手感分类">
+          <button type="button" class="drawer-filter-pill is-active" data-cat="all" role="tab" aria-selected="true">全部</button>
+          <button type="button" class="drawer-filter-pill" data-cat="press" role="tab" aria-selected="false">按压</button>
+          <button type="button" class="drawer-filter-pill" data-cat="slide" role="tab" aria-selected="false">滑拨</button>
+          <button type="button" class="drawer-filter-pill" data-cat="rotate" role="tab" aria-selected="false">旋转</button>
+          <button type="button" class="drawer-filter-pill" data-cat="physics" role="tab" aria-selected="false">物理</button>
+        </div>
+        <div class="drawer-grid" id="drawerGrid"></div>
+      </div>
+    </div>
+
+    <!-- Supporter Redeem Code Modal (Afdian / Xiaohongshu full-unlock codes) -->
+    <div class="modal-backdrop" id="redeemBackdrop" aria-hidden="true">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="支持者兑换码">
+        <div class="modal-head">
+          <h3 id="redeemTitle">支持独立作者 · 永久全解锁</h3>
+          <button type="button" class="drawer-close-btn" id="redeemCloseBtn" aria-label="关闭">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <p class="modal-text" id="redeemDesc">
+          本软件核心 20 件永久免费，每日另开放 3 件限免轮换。如需一次解锁全部 67 件手作并永久免广告，可输入支持者兑换码：
+        </p>
+        <div class="redeem-row">
+          <input type="text" id="redeemInput" class="redeem-input" placeholder="输入兑换码（如：TL-XXXX-XX）" autocomplete="off" />
+          <button type="button" class="redeem-submit-btn" id="redeemSubmitBtn">兑换</button>
+        </div>
+        <div class="unlock-support-links is-modal" id="redeemSupportLinks" hidden></div>
+        <p class="redeem-feedback" id="redeemFeedback" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <!-- TapTap / Android Store Compliant First-Launch Privacy Policy Modal -->
+    <div class="modal-backdrop" id="privacyBackdrop" aria-hidden="true">
+      <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="隐私政策与用户协议">
+        <div class="modal-head">
+          <h3>欢迎使用《指尖解压盒》</h3>
+        </div>
+        <p class="modal-text">
+          我们非常重视你的隐私：本应用为纯本地物理交互与程序化声学解压软件，<strong>不收集通讯录、位置、相册或任何个人敏感信息</strong>，解锁进度仅保存在本机设备中。音频与触觉反馈仅在你主动触摸交互时触发。
+        </p>
+        <button type="button" class="unlock-primary-btn" id="privacyAgreeBtn">同意并开始体验</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- TACTILE_WEB_CONFIG -->
+  <script type="module" src="./app.bundle.js"></script>
+</body>
+</html>

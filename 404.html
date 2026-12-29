@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page Not Found · Kaoru Miyagawa</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <style>
+    :root {
+      --paper: #f6f3ec;
+      --ink: #181614;
+      --ink-2: #524d46;
+      --vermilion: #b84a24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      padding: 24px;
+    }
+    .card {
+      max-width: 440px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    h1 {
+      font-family: Georgia, "Songti SC", serif;
+      font-size: 40px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    p {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      line-height: 1.65;
+    }
+    .actions {
+      margin-top: 10px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    a {
+      text-decoration: none;
+      padding: 11px 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .primary { background: var(--ink); color: #fbf9f5; }
+    .secondary { border: 1px solid rgba(24,22,20,0.22); color: var(--ink); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>404</h1>
+    <p>这件展品不在当前展厅。你可以回到首页或直接进入《指尖解压盒》。<br/>This room is empty — return to the gallery or jump straight into TactileLab.</p>
+    <div class="actions">
+      <a class="primary" href="/">返回首页 · Gallery</a>
+      <a class="secondary" href="/tactilelab/">玩指尖解压盒 · TactileLab</a>
+    </div>
+  </main>
+</body>
+</html>

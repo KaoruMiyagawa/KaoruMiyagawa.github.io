@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#140F0C" />
+  <title>FruitPress · 切果解压室 — Play in Browser</title>
+  <meta name="description" content="FruitPress · 切果解压室 — 11 种写实 3D 体积水果、片刀 / 大肉槌 / 双刃刀与暴走巨果雨，浏览器点开即切。Real-time 3D ASMR fruit slicing in WebGL2." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="FruitPress · 切果解压室" />
+  <meta property="og:description" content="11 photorealistic 3D fruits, 3 contrasting weapons, and Rampage Fever — instant WebGL2 play in your browser." />
+  <meta property="og:image" content="https://kaorumiyagawa.github.io/assets/plates/fruitpress-hero.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://kaorumiyagawa.github.io/assets/plates/fruitpress-hero.jpg" />
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <style>
+    :root {
+      --walnut: #140f0c;
+      --walnut-card: #1f1712;
+      --cream: #f7f1e5;
+      --cream-soft: rgba(247, 241, 229, 0.72);
+      --crimson: #d4312c;
+      --amber: #f2a426;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--walnut);
+      color: var(--cream);
+      font-family: "Archivo", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+    /* Subtle gallery navigation pill (sits cleanly to the left of FruitPress's top-left stats pill) */
+    .gallery-back {
+      position: fixed;
+      top: max(13px, env(safe-area-inset-top));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: rgba(20, 14, 10, 0.78);
+      border: 1px solid rgba(247, 241, 229, 0.2);
+      color: var(--cream);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 140ms var(--ease-out);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .gallery-back:hover {
+        background: rgba(34, 24, 17, 0.94);
+        border-color: rgba(242, 164, 38, 0.55);
+      }
+    }
+    .gallery-back:active { transform: scale(0.96); }
+
+    /* Warm walnut loading curtain */
+    #status {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 28px;
+      background:
+        radial-gradient(900px 560px at 50% 42%, rgba(64, 41, 25, 0.62), rgba(20, 15, 12, 0.96) 72%),
+        var(--walnut);
+      transition: opacity 260ms var(--ease-out);
+    }
+    #status.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-card {
+      width: min(440px, 92vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+    }
+    .loader-preview {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(247, 241, 229, 0.16);
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.52);
+      background: var(--walnut-card);
+    }
+    .loader-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .loader-title {
+      font-family: "EB Garamond", "Songti SC", Georgia, serif;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1.15;
+    }
+    .loader-sub {
+      font-size: 13.5px;
+      color: var(--cream-soft);
+      margin-top: -8px;
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(247, 241, 229, 0.14);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 4%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--crimson), var(--amber));
+      transition: width 140ms var(--ease-out);
+    }
+    .loader-pct {
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--cream-soft);
+    }
+    #status-notice {
+      display: none;
+      max-width: 460px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: rgba(184, 52, 42, 0.22);
+      border: 1px solid rgba(239, 76, 66, 0.55);
+      color: #ffdcd8;
+      font-size: 13.5px;
+      line-height: 1.55;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas">Your browser does not support WebGL2 canvas.</canvas>
+
+  <div id="status" role="status" aria-live="polite">
+    <a class="gallery-back" id="backLink" href="../">← 返回展馆</a>
+    <div class="loader-card">
+      <div class="loader-preview">
+        <img src="../assets/plates/fruitpress-hero.jpg" alt="FruitPress preview" />
+      </div>
+      <div class="loader-title" id="loaderTitle">FruitPress · 切果解压室</div>
+      <div class="loader-sub" id="loaderSub">正在准备 3D 胡桃木案板与真实切果声学…</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="loader-pct" id="loaderPct">0%</div>
+      <div id="status-notice"></div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+  <script>
+    (function () {
+      var qp = new URLSearchParams(window.location.search).get('lang');
+      var saved = '';
+      try { saved = localStorage.getItem('kaoru_gallery_lang') || ''; } catch (e) {}
+      var lang = (qp === 'en' || qp === 'zh') ? qp : ((saved === 'en' || saved === 'zh') ? saved : ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en'));
+      var isEn = lang === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'zh-CN';
+      var backLink = document.getElementById('backLink');
+      backLink.textContent = isEn ? '← Gallery' : '← 返回展馆';
+      backLink.href = '../?lang=' + lang;
+      document.getElementById('loaderTitle').textContent = isEn ? 'FruitPress · 3D Slicing Studio' : 'FruitPress · 切果解压室';
+      document.getElementById('loaderSub').textContent = isEn
+        ? 'Loading 3D walnut cutting board & real multi-fruit ASMR acoustics…'
+        : '正在准备 3D 胡桃木案板与真实切果声学…';
+
+      var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":15385452,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+      var engine = new Engine(GODOT_CONFIG);
+      var statusEl = document.getElementById('status');
+      var fillEl = document.getElementById('progressFill');
+      var pctEl = document.getElementById('loaderPct');
+      var noticeEl = document.getElementById('status-notice');
+
+      function showError(msg) {
+        noticeEl.style.display = 'block';
+        noticeEl.textContent = msg;
+      }
+
+      if (!Engine.isWebGLAvailable(2)) {
+        showError(isEn
+          ? 'WebGL 2 is required to run FruitPress in the browser.'
+          : '当前浏览器未开启 WebGL 2，无法运行 3D 切果解压室。');
+        return;
+      }
+
+      engine.startGame({
+        onProgress: function (current, total) {
+          if (total > 0) {
+            var p = Math.min(100, Math.round((current / total) * 100));
+            fillEl.style.width = Math.max(4, p) + '%';
+            pctEl.textContent = p + '% (' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB)';
+          } else {
+            pctEl.textContent = (current / 1048576).toFixed(1) + ' MB';
+          }
+        },
+      }).then(function () {
+        fillEl.style.width = '100%';
+        pctEl.textContent = isEn ? 'Ready' : '就绪';
+        setTimeout(function () {
+          statusEl.classList.add('is-hidden');
+          setTimeout(function () { statusEl.remove(); }, 320);
+        }, 120);
+      }).catch(function (err) {
+        console.error(err);
+        showError((isEn ? 'Failed to launch: ' : '加载失败：') + (err && err.message ? err.message : String(err)));
+      });
+    })();
+  </script>
+</body>
+</html>

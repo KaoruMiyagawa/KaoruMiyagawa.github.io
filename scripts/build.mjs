@@ -141,6 +141,14 @@ async function buildGallery() {
   const distTactileDir = path.join(distDir, 'tactilelab');
   copyDir(vendorTactileDir, distTactileDir);
 
+  // Copy bundled FruitPress WebGL2 HTML5 edition into dist/fruitpress/
+  const vendorFruitPressDir = path.join(rootDir, 'vendor-bundles', 'fruitpress');
+  if (fs.existsSync(path.join(vendorFruitPressDir, 'index.html'))) {
+    const distFruitPressDir = path.join(distDir, 'fruitpress');
+    copyDir(vendorFruitPressDir, distFruitPressDir);
+    console.log(`[build] Copied FruitPress WebGL2 bundle into ${distFruitPressDir}`);
+  }
+
   const webConfigPayload = {
     webEdition: Boolean(SITE_CONFIG.tactileLab.webEdition),
     skipPrivacyModal: Boolean(SITE_CONFIG.tactileLab.skipPrivacyModal),

@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F6F3EC" />
   <title>宫川手作游戏馆 · Kaoru Miyagawa</title>
-  <meta name="description" content="独立交互与小游戏作品集 · 现已上线《指尖解压盒 TactileLab》67 件日常物理解压手作，点开即玩。Playable tactile objects & indie games, instant in your browser." />
+  <meta name="description" content="独立交互与小游戏作品集 · 现已上线《指尖解压盒 TactileLab》67 件日常物理解压手作与《切果解压室 FruitPress》写实 3D 切水果，点开即玩。Playable tactile objects & 3D ASMR fruit slicing, instant in your browser." />
 
   <!-- Open Graph / X (Twitter) Large Preview Card -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://kaorumiyagawa.github.io/" />
-  <meta property="og:title" content="Kaoru Miyagawa · TactileLab & Indie Game Gallery" />
-  <meta property="og:description" content="67 handcrafted everyday tactile objects with procedural Web Audio acoustics — click straight in and play." />
+  <meta property="og:title" content="Kaoru Miyagawa · TactileLab & FruitPress" />
+  <meta property="og:description" content="Playable tactile objects (TactileLab) & photoreal 3D ASMR fruit slicing (FruitPress) — watch the promos and click straight in to play." />
   <meta property="og:image" content="https://kaorumiyagawa.github.io/assets/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Kaoru Miyagawa · TactileLab & Indie Game Gallery" />
-  <meta name="twitter:description" content="67 handcrafted everyday tactile objects with procedural acoustics — instant play in your browser." />
+  <meta name="twitter:title" content="Kaoru Miyagawa · TactileLab & FruitPress" />
+  <meta name="twitter:description" content="Playable tactile objects & photoreal 3D ASMR fruit slicing — instant play in your browser." />
   <meta name="twitter:image" content="https://kaorumiyagawa.github.io/assets/og-cover.png" />
 
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
@@ -51,16 +51,8 @@
     </header>
 
     <main class="gallery-main" id="galleryMain">
-      <!-- Featured Exhibition (NO. 01 TactileLab) -->
-      <section class="exhibition-hero" id="featuredExhibition" aria-labelledby="heroTitle"></section>
-
-      <!-- Additional Live Games Grid (auto-appears when 2+ games are live) -->
-      <section class="more-live-section" id="moreLiveSection" hidden aria-labelledby="moreLiveHeading">
-        <div class="section-head">
-          <h2 class="section-title" id="moreLiveHeading">更多可玩作品</h2>
-        </div>
-        <div class="more-live-grid" id="moreLiveGrid"></div>
-      </section>
+      <!-- Live Playable Exhibitions (NO. 01 TactileLab, NO. 02 FruitPress, ...) -->
+      <div class="live-exhibitions" id="liveExhibitions"></div>
 
       <!-- Studio Archive / In the Studio Ledger -->
       <section class="archive-section" aria-labelledby="archiveHeading">

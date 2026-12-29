@@ -14,7 +14,8 @@ const STRINGS = {
     liveBadge: '网页即玩',
     studioBadge: '打磨中',
     enterToyDirect: '直接体验此件',
-    moreLiveHeading: '更多可玩作品',
+    enterGameDirect: '点开即玩',
+    playFilm: '播放宣传片',
     archiveHeading: '工作室档案',
     archiveNote: '仅在画质与交互手感达到标准后，才陆续开放网页即玩。',
     playAction: '进入游玩',
@@ -30,7 +31,8 @@ const STRINGS = {
     liveBadge: 'Playable',
     studioBadge: 'In Craft',
     enterToyDirect: 'Open this object',
-    moreLiveHeading: 'More Playable Works',
+    enterGameDirect: 'Play now',
+    playFilm: 'Watch promo film',
     archiveHeading: 'In the Studio',
     archiveNote: 'New pieces open for instant browser play only once visual fidelity and feel hold up.',
     playAction: 'Play',
@@ -55,16 +57,14 @@ function resolveInitialLang() {
 }
 
 let lang = resolveInitialLang();
-let activePlateIdx = 0;
+// Persist active tab index independently for each live exhibition
+const activePlateById = {};
 
 const brandNameEl = document.getElementById('brandName');
 const headerXLink = document.getElementById('headerXLink');
 const headerXLabel = document.getElementById('headerXLabel');
 const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
-const featuredEl = document.getElementById('featuredExhibition');
-const moreLiveSection = document.getElementById('moreLiveSection');
-const moreLiveHeading = document.getElementById('moreLiveHeading');
-const moreLiveGrid = document.getElementById('moreLiveGrid');
+const liveExhibitionsEl = document.getElementById('liveExhibitions');
 const archiveHeading = document.getElementById('archiveHeading');
 const archiveNote = document.getElementById('archiveNote');
 const archiveLedger = document.getElementById('archiveLedger');
@@ -76,6 +76,15 @@ function withLangParam(href, extraParams = {}) {
   const params = new URLSearchParams({ ...extraParams, lang });
   const sep = href.includes('?') ? '&' : '?';
   return `${href}${sep}${params.toString()}`;
+}
+
+function pauseAllVideosExcept(exceptVideo) {
+  const videos = liveExhibitionsEl.querySelectorAll('video.plate-video');
+  videos.forEach((v) => {
+    if (v !== exceptVideo && !v.paused) {
+      v.pause();
+    }
+  });
 }
 
 function renderMastheadAndFooter() {
@@ -124,148 +133,213 @@ function renderMastheadAndFooter() {
     .join('');
 }
 
-function renderFeatured() {
+function renderPlateSurface(work, plate) {
   const t = STRINGS[lang];
-  const liveWorks = EXHIBITIONS.filter((g) => g.status === 'live');
-  const hero = liveWorks[0];
-  if (!hero) return;
+  const playHref = withLangParam(work.href);
+  const directHref = plate.toyId ? withLangParam(work.href, { toy: plate.toyId }) : playHref;
+  const openHint = plate.toyId ? t.enterToyDirect : t.enterGameDirect;
 
-  const plates = hero.plates || [];
-  if (activePlateIdx >= plates.length) activePlateIdx = 0;
-  const activePlate = plates[activePlateIdx];
-  const playHref = withLangParam(hero.href);
-  const directToyHref = activePlate?.toyId ? withLangParam(hero.href, { toy: activePlate.toyId }) : playHref;
-
-  featuredEl.innerHTML = `
-    <div class="hero-copy">
-      <h1 class="hero-title" id="heroTitle">${hero.title[lang]}</h1>
-      <p class="hero-subtitle">${hero.subtitle[lang]}</p>
-
-      <div class="hero-meta-row">
-        <span class="meta-catalogue">${t.catalogueIndex(hero.no, hero.year)}</span>
-        <span class="meta-dot" aria-hidden="true"></span>
-        <span class="meta-live"><span class="live-pulse" aria-hidden="true"></span>${t.liveBadge}</span>
-      </div>
-
-      <p class="hero-desc">${hero.description[lang]}</p>
-
-      <div class="hero-actions">
-        <a class="play-cta" href="${playHref}" id="primaryPlayBtn">
-          <span>${hero.cta[lang]}</span>
-          <svg class="cta-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-            <polyline points="12 5 19 12 12 19"></polyline>
-          </svg>
-        </a>
-      </div>
-
-      <dl class="spec-ledger">
-        ${hero.specs
-          .map(
-            (s) => `
-          <div class="spec-cell">
-            <dt>${s.label[lang]}</dt>
-            <dd>${s.value[lang]}</dd>
-          </div>
-        `
-          )
-          .join('')}
-      </dl>
-    </div>
-
-    <div class="hero-stage">
-      <a class="plate-frame" href="${directToyHref}" aria-label="${hero.title[lang]} — ${t.enterToyDirect}">
-        <div class="plate-mat">
-          <img
-            class="plate-image"
-            id="heroPlateImg"
-            src="${activePlate.src}"
-            alt="${hero.title[lang]} — ${activePlate.label[lang]}"
-            width="1200"
-            height="900"
-            decoding="async"
-          />
-        </div>
-        <div class="plate-footer">
-          <span class="plate-caption" id="heroPlateCaption">${activePlate.caption[lang]}</span>
-          <span class="plate-open-hint">${t.enterToyDirect} ↗</span>
-        </div>
-      </a>
-
-      <div class="plate-switcher" role="tablist" aria-label="Exhibition plates">
-        ${plates
-          .map(
-            (plate, idx) => `
+  if (plate.type === 'video') {
+    const badgeText = plate.badge ? plate.badge[lang] : plate.duration || '';
+    return `
+      <div class="plate-frame is-video-frame">
+        <div class="plate-mat plate-mat-video">
+          <video
+            class="plate-video"
+            src="${plate.src}"
+            poster="${plate.poster}"
+            playsinline
+            preload="metadata"
+            controls
+          ></video>
           <button
             type="button"
-            class="plate-tab${idx === activePlateIdx ? ' is-active' : ''}"
-            role="tab"
-            aria-selected="${idx === activePlateIdx}"
-            data-plate-idx="${idx}"
-          >${plate.label[lang]}</button>
-        `
-          )
-          .join('')}
+            class="video-play-overlay"
+            aria-label="${work.title[lang]} — ${t.playFilm}"
+          >
+            <span class="video-play-pill">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7 4 20 12 7 20 7 4"></polygon>
+              </svg>
+              <span>${t.playFilm}</span>
+            </span>
+          </button>
+          ${badgeText ? `<span class="video-badge">${badgeText}</span>` : ''}
+        </div>
+        <div class="plate-footer">
+          <span class="plate-caption">${plate.caption[lang]}</span>
+          <a class="plate-open-hint plate-open-link" href="${playHref}">${openHint} ↗</a>
+        </div>
       </div>
-    </div>
+    `;
+  }
+
+  return `
+    <a class="plate-frame" href="${directHref}" aria-label="${work.title[lang]} — ${openHint}">
+      <div class="plate-mat">
+        <img
+          class="plate-image"
+          src="${plate.src}"
+          alt="${work.title[lang]} — ${plate.label[lang]}"
+          width="1280"
+          height="720"
+          decoding="async"
+        />
+      </div>
+      <div class="plate-footer">
+        <span class="plate-caption">${plate.caption[lang]}</span>
+        <span class="plate-open-hint">${openHint} ↗</span>
+      </div>
+    </a>
   `;
+}
 
-  const plateImg = featuredEl.querySelector('#heroPlateImg');
-  const plateCaption = featuredEl.querySelector('#heroPlateCaption');
-  const plateFrame = featuredEl.querySelector('.plate-frame');
-  const tabs = Array.from(featuredEl.querySelectorAll('.plate-tab'));
+function bindVideoOverlay(stageSlot) {
+  const video = stageSlot.querySelector('video.plate-video');
+  const overlay = stageSlot.querySelector('.video-play-overlay');
+  const badge = stageSlot.querySelector('.video-badge');
+  if (!video || !overlay) return;
 
-  tabs.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextIdx = Number(btn.dataset.plateIdx);
-      if (Number.isNaN(nextIdx) || nextIdx === activePlateIdx) return;
-      activePlateIdx = nextIdx;
-      const nextPlate = plates[activePlateIdx];
+  const syncUi = () => {
+    const playing = !video.paused && !video.ended;
+    const atRestStartOrEnd = video.currentTime === 0 || video.ended;
+    // Keep overlay crisp before first play / after end; once paused mid-video, leave native controls unobstructed
+    overlay.classList.toggle('is-hidden', playing || !atRestStartOrEnd);
+    if (badge) badge.classList.toggle('is-hidden', playing);
+  };
 
-      tabs.forEach((b, i) => {
-        const active = i === activePlateIdx;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-
-      if (plateImg) {
-        plateImg.classList.add('is-swapping');
-        window.setTimeout(() => {
-          plateImg.src = nextPlate.src;
-          plateImg.alt = `${hero.title[lang]} — ${nextPlate.label[lang]}`;
-          if (plateCaption) plateCaption.textContent = nextPlate.caption[lang];
-          if (plateFrame) {
-            plateFrame.href = nextPlate.toyId ? withLangParam(hero.href, { toy: nextPlate.toyId }) : playHref;
-          }
-          plateImg.classList.remove('is-swapping');
-        }, 120);
-      }
-    });
+  overlay.addEventListener('click', () => {
+    pauseAllVideosExcept(video);
+    video.play().catch(() => {});
   });
 
-  // Render any additional live works automatically when 2+ live games exist
-  const extraLive = liveWorks.slice(1);
-  if (extraLive.length > 0) {
-    moreLiveSection.hidden = false;
-    moreLiveHeading.textContent = t.moreLiveHeading;
-    moreLiveGrid.innerHTML = extraLive
-      .map(
-        (g) => `
-      <a class="live-work-item" href="${withLangParam(g.href)}">
-        <div class="live-work-head">
-          <span class="ledger-no">${g.no}</span>
-          <span class="ledger-status is-live">${t.liveBadge}</span>
-        </div>
-        <h3 class="live-work-title">${g.title[lang]}</h3>
-        <p class="live-work-desc">${g.subtitle?.[lang] || g.description?.[lang] || ''}</p>
-        <span class="live-work-cta">${t.playAction} →</span>
-      </a>
-    `
-      )
-      .join('');
-  } else {
-    moreLiveSection.hidden = true;
-  }
+  video.addEventListener('play', () => {
+    pauseAllVideosExcept(video);
+    syncUi();
+  });
+  video.addEventListener('pause', syncUi);
+  video.addEventListener('ended', syncUi);
+  syncUi();
+}
+
+function renderLiveExhibitions() {
+  const t = STRINGS[lang];
+  const liveWorks = EXHIBITIONS.filter((g) => g.status === 'live');
+  if (!liveWorks.length) return;
+
+  liveExhibitionsEl.innerHTML = liveWorks
+    .map((work, idx) => {
+      const plates = work.plates || [];
+      let activeIdx = activePlateById[work.id] ?? 0;
+      if (activeIdx >= plates.length) activeIdx = 0;
+      activePlateById[work.id] = activeIdx;
+      const activePlate = plates[activeIdx];
+      const playHref = withLangParam(work.href);
+      const headingTag = idx === 0 ? 'h1' : 'h2';
+
+      return `
+        <section
+          class="exhibition-hero${idx > 0 ? ' is-secondary' : ''}"
+          data-work-id="${work.id}"
+          aria-labelledby="exhibition-title-${work.id}"
+        >
+          <div class="hero-copy">
+            <${headingTag} class="hero-title" id="exhibition-title-${work.id}">${work.title[lang]}</${headingTag}>
+            <p class="hero-subtitle">${work.subtitle[lang]}</p>
+
+            <div class="hero-meta-row">
+              <span class="meta-catalogue">${t.catalogueIndex(work.no, work.year)}</span>
+              <span class="meta-dot" aria-hidden="true"></span>
+              <span class="meta-live"><span class="live-pulse" aria-hidden="true"></span>${t.liveBadge}</span>
+            </div>
+
+            <p class="hero-desc">${work.description[lang]}</p>
+
+            <div class="hero-actions">
+              <a class="play-cta" href="${playHref}">
+                <span>${work.cta[lang]}</span>
+                <svg class="cta-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </a>
+            </div>
+
+            <dl class="spec-ledger">
+              ${work.specs
+                .map(
+                  (s) => `
+                <div class="spec-cell">
+                  <dt>${s.label[lang]}</dt>
+                  <dd>${s.value[lang]}</dd>
+                </div>
+              `
+                )
+                .join('')}
+            </dl>
+          </div>
+
+          <div class="hero-stage">
+            <div class="stage-slot">
+              ${renderPlateSurface(work, activePlate)}
+            </div>
+
+            <div class="plate-switcher" role="tablist" aria-label="${work.title[lang]} plates">
+              ${plates
+                .map(
+                  (plate, pIdx) => `
+                <button
+                  type="button"
+                  class="plate-tab${pIdx === activeIdx ? ' is-active' : ''}${plate.type === 'video' ? ' is-video-tab' : ''}"
+                  role="tab"
+                  aria-selected="${pIdx === activeIdx}"
+                  data-plate-idx="${pIdx}"
+                >${plate.label[lang]}</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    })
+    .join('');
+
+  // Bind video overlays and tab switching for each live exhibition independently
+  liveWorks.forEach((work) => {
+    const section = liveExhibitionsEl.querySelector(`[data-work-id="${work.id}"]`);
+    if (!section) return;
+    const stageSlot = section.querySelector('.stage-slot');
+    const tabs = Array.from(section.querySelectorAll('.plate-tab'));
+    bindVideoOverlay(stageSlot);
+
+    tabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextIdx = Number(btn.dataset.plateIdx);
+        if (Number.isNaN(nextIdx) || nextIdx === activePlateById[work.id]) return;
+
+        // Pause any active video in this exhibition before swapping
+        const prevVideo = stageSlot.querySelector('video.plate-video');
+        if (prevVideo && !prevVideo.paused) prevVideo.pause();
+
+        activePlateById[work.id] = nextIdx;
+        const nextPlate = work.plates[nextIdx];
+
+        tabs.forEach((b, i) => {
+          const active = i === nextIdx;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+
+        stageSlot.classList.add('is-swapping');
+        window.setTimeout(() => {
+          stageSlot.innerHTML = renderPlateSurface(work, nextPlate);
+          bindVideoOverlay(stageSlot);
+          stageSlot.classList.remove('is-swapping');
+        }, 110);
+      });
+    });
+  });
 }
 
 function renderArchive() {
@@ -298,7 +372,7 @@ function renderArchive() {
 
 function renderAll() {
   renderMastheadAndFooter();
-  renderFeatured();
+  renderLiveExhibitions();
   renderArchive();
 }
 

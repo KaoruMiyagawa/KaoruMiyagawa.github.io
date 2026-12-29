@@ -21,6 +21,9 @@ const MIME = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.wasm': 'application/wasm',
+  '.pck': 'application/octet-stream',
 };
 
 const server = http.createServer((req, res) => {
@@ -51,8 +54,29 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(target).toLowerCase();
+  const contentType = MIME[ext] || 'application/octet-stream';
+  const stat = fs.statSync(target);
+  const range = req.headers.range;
+
+  if (range) {
+    const match = /bytes=(\d*)-(\d*)/.exec(range);
+    const start = match && match[1] ? Number(match[1]) : 0;
+    const end = match && match[2] ? Math.min(Number(match[2]), stat.size - 1) : stat.size - 1;
+    res.writeHead(206, {
+      'Content-Type': contentType,
+      'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      'Cache-Control': 'no-cache',
+    });
+    fs.createReadStream(target, { start, end }).pipe(res);
+    return;
+  }
+
   res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Type': contentType,
+    'Content-Length': stat.size,
+    'Accept-Ranges': 'bytes',
     'Cache-Control': 'no-cache',
   });
   fs.createReadStream(target).pipe(res);

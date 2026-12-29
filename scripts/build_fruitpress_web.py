@@ -445,8 +445,7 @@ def write_custom_web_shell(out_dir: Path) -> None:
     assert m, "Could not locate GODOT_CONFIG in Godot exported index.html"
     godot_config_json = m.group(1)
 
-    # Detect actual js entry filename (index.js)
-    shell_html = f"""<!DOCTYPE html>
+    shell_template = """<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -462,151 +461,377 @@ def write_custom_web_shell(out_dir: Path) -> None:
   <meta name="twitter:image" content="https://kaorumiyagawa.github.io/assets/plates/fruitpress-hero.jpg" />
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <style>
-    :root {{
+    @font-face {
+      font-family: "EB Garamond";
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url("../assets/fonts/eb-garamond-latin-ext.woff2") format("woff2");
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "EB Garamond";
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url("../assets/fonts/eb-garamond-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: "Archivo";
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url("../assets/fonts/archivo-latin-ext.woff2") format("woff2");
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "Archivo";
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+      src: url("../assets/fonts/archivo-latin.woff2") format("woff2");
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    :root {
       --walnut: #140f0c;
-      --walnut-card: #1f1712;
+      --walnut-surface: #1e1611;
+      --walnut-raised: #291e17;
       --cream: #f7f1e5;
-      --cream-soft: rgba(247, 241, 229, 0.72);
+      --cream-soft: rgba(247, 238, 224, 0.78);
+      --cream-muted: rgba(247, 236, 220, 0.62);
+      --rule: rgba(247, 238, 224, 0.16);
       --crimson: #d4312c;
       --amber: #f2a426;
+      --amber-soft: rgba(242, 164, 38, 0.14);
+      --amber-border: rgba(242, 164, 38, 0.42);
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    }}
-    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-    html, body {{
+      --font-serif: "EB Garamond", "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      --font-sans: "Archivo", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: rgba(242, 164, 38, 0.28); color: var(--cream); }
+
+    html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
       background: var(--walnut);
       color: var(--cream);
-      font-family: "Archivo", "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+      font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
-    }}
-    #canvas {{
+    }
+
+    #canvas {
       display: block;
       width: 100%;
       height: 100%;
       outline: none;
       touch-action: none;
-    }}
-    /* Subtle gallery navigation pill (sits cleanly to the left of FruitPress's top-left stats pill) */
-    .gallery-back {{
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    /* Gallery back pill inside loading / fallback curtain */
+    .gallery-back {
       position: fixed;
-      top: max(13px, env(safe-area-inset-top));
-      left: max(14px, env(safe-area-inset-left));
-      z-index: 20;
+      top: max(14px, env(safe-area-inset-top));
+      left: max(16px, env(safe-area-inset-left));
+      z-index: 40;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 13px;
+      height: 36px;
+      padding: 0 14px;
       border-radius: 999px;
-      background: rgba(20, 14, 10, 0.78);
-      border: 1px solid rgba(247, 241, 229, 0.2);
+      background: rgba(20, 14, 10, 0.84);
+      border: 1px solid rgba(247, 238, 224, 0.22);
       color: var(--cream);
       text-decoration: none;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 500;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), transform 140ms var(--ease-out);
-    }}
-    @media (hover: hover) and (pointer: fine) {{
-      .gallery-back:hover {{
-        background: rgba(34, 24, 17, 0.94);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .gallery-back:hover {
+        background: rgba(38, 27, 19, 0.96);
         border-color: rgba(242, 164, 38, 0.55);
-      }}
-    }}
-    .gallery-back:active {{ transform: scale(0.96); }}
+      }
+    }
+    .gallery-back:active { transform: scale(0.97); }
 
-    /* Warm walnut loading curtain */
-    #status {{
+    /* Warm walnut loading & fallback curtain */
+    #status {
       position: fixed;
       inset: 0;
       z-index: 30;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 20px;
-      padding: 28px;
+      padding: max(66px, calc(env(safe-area-inset-top) + 52px)) 20px max(28px, env(safe-area-inset-bottom));
+      overflow-y: auto;
       background:
-        radial-gradient(900px 560px at 50% 42%, rgba(64, 41, 25, 0.62), rgba(20, 15, 12, 0.96) 72%),
+        radial-gradient(880px 520px at 50% 38%, rgba(68, 43, 26, 0.58), rgba(20, 15, 12, 0.97) 74%),
         var(--walnut);
-      transition: opacity 260ms var(--ease-out);
-    }}
-    #status.is-hidden {{
+      transition: opacity 240ms var(--ease-out);
+    }
+    #status.is-hidden {
       opacity: 0;
       pointer-events: none;
-    }}
-    .loader-card {{
-      width: min(440px, 92vw);
+    }
+    #status.is-fallback {
+      touch-action: pan-y;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .loader-card {
+      margin: auto 0;
+      width: min(500px, 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 16px;
       text-align: center;
-    }}
-    .loader-preview {{
+    }
+
+    .loader-preview {
       width: 100%;
       aspect-ratio: 16 / 9;
       border-radius: 14px;
       overflow: hidden;
-      border: 1px solid rgba(247, 241, 229, 0.16);
-      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.52);
-      background: var(--walnut-card);
-    }}
-    .loader-preview img {{
+      border: 1px solid var(--rule);
+      background: var(--walnut-surface);
+      position: relative;
+    }
+    .loader-preview img,
+    .loader-preview video {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-    }}
-    .loader-title {{
-      font-family: "EB Garamond", "Songti SC", Georgia, serif;
-      font-size: 30px;
+      background: #0e0a08;
+    }
+
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 4.5vw, 32px);
       font-weight: 600;
-      letter-spacing: 0.01em;
+      letter-spacing: -0.015em;
       line-height: 1.15;
-    }}
-    .loader-sub {{
-      font-size: 13.5px;
+      text-wrap: balance;
+      margin-top: 2px;
+    }
+
+    /* Active loading section (hidden immediately on WebGL2 / fatal fallback) */
+    .loader-progress-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .loader-progress-wrap[hidden] {
+      display: none;
+    }
+
+    .loader-sub {
+      font-size: 14px;
+      line-height: 1.5;
       color: var(--cream-soft);
-      margin-top: -8px;
-    }}
-    .progress-track {{
+    }
+
+    .progress-track {
+      position: relative;
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: rgba(247, 241, 229, 0.14);
+      background: rgba(247, 238, 224, 0.14);
       overflow: hidden;
-    }}
-    .progress-fill {{
+    }
+    .progress-fill {
+      width: 100%;
       height: 100%;
-      width: 4%;
       border-radius: 999px;
       background: linear-gradient(90deg, var(--crimson), var(--amber));
-      transition: width 140ms var(--ease-out);
-    }}
-    .loader-pct {{
-      font-size: 12.5px;
+      transform-origin: left center;
+      transform: scaleX(0.04);
+      transition: transform 150ms linear;
+    }
+    .progress-track.is-indeterminate .progress-fill {
+      width: 38%;
+      transform: translateX(-100%);
+      transition: none;
+      animation: indeterminateSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .progress-track.is-compiling .progress-fill {
+      transform: scaleX(1);
+      animation: compilePulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes indeterminateSweep {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(300%); }
+    }
+    @keyframes compilePulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.62; }
+    }
+
+    .loader-pct {
+      font-size: 13px;
       font-variant-numeric: tabular-nums;
       color: var(--cream-soft);
-    }}
-    #status-notice {{
+      min-height: 18px;
+    }
+    .loader-hint {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--cream-muted);
+      min-height: 18px;
+    }
+    .loader-hint[hidden] {
       display: none;
-      max-width: 460px;
-      padding: 14px 18px;
-      border-radius: 12px;
-      background: rgba(184, 52, 42, 0.22);
-      border: 1px solid rgba(239, 76, 66, 0.55);
-      color: #ffdcd8;
+    }
+
+    /* Diagnostic fallback panel (WebGL2 unavailable / runtime failure) */
+    .fallback-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      text-align: left;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: var(--walnut-surface);
+      border: 1px solid var(--amber-border);
+    }
+    .fallback-panel[hidden] {
+      display: none;
+    }
+
+    .fallback-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .fallback-icon {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      color: var(--amber);
+    }
+    .fallback-heading {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--cream);
+    }
+    .fallback-body {
       font-size: 13.5px;
-      line-height: 1.55;
-      text-align: center;
-    }}
+      line-height: 1.65;
+      color: var(--cream-soft);
+    }
+    .fallback-detail {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--cream-muted);
+      padding-top: 2px;
+      word-break: break-word;
+    }
+    .fallback-detail[hidden] {
+      display: none;
+    }
+
+    .fallback-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 150ms var(--ease-out);
+    }
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+    .action-btn.is-primary {
+      background: var(--crimson);
+      color: #fffaf3;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .action-btn.is-primary:hover {
+        background: #e13d37;
+      }
+    }
+    .action-btn.is-secondary {
+      background: var(--walnut-raised);
+      border-color: rgba(247, 238, 224, 0.22);
+      color: var(--cream);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .action-btn.is-secondary:hover {
+        background: #35271e;
+        border-color: rgba(242, 164, 38, 0.5);
+      }
+    }
+    .action-btn[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 520px) {
+      .fallback-panel {
+        padding: 16px;
+      }
+      .fallback-actions {
+        flex-direction: column;
+      }
+      .action-btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .progress-track.is-indeterminate .progress-fill,
+      .progress-track.is-compiling .progress-fill {
+        animation: none;
+      }
+      .progress-track.is-indeterminate .progress-fill {
+        width: 100%;
+        transform: scaleX(0.28);
+      }
+      #status,
+      .gallery-back,
+      .action-btn {
+        transition: opacity 150ms ease;
+      }
+    }
   </style>
 </head>
 <body>
@@ -615,80 +840,263 @@ def write_custom_web_shell(out_dir: Path) -> None:
   <div id="status" role="status" aria-live="polite">
     <a class="gallery-back" id="backLink" href="../">← 返回展馆</a>
     <div class="loader-card">
-      <div class="loader-preview">
+      <div class="loader-preview" id="previewStage">
         <img src="../assets/plates/fruitpress-hero.jpg" alt="FruitPress preview" />
       </div>
       <div class="loader-title" id="loaderTitle">FruitPress · 切果解压室</div>
-      <div class="loader-sub" id="loaderSub">正在准备 3D 胡桃木案板与真实切果声学…</div>
-      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="loader-pct" id="loaderPct">0%</div>
-      <div id="status-notice"></div>
+
+      <div class="loader-progress-wrap" id="progressWrap">
+        <div class="loader-sub" id="loaderSub">正在连接并准备 3D 胡桃木案板与真实切果声学…</div>
+        <div class="progress-track is-indeterminate" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="loader-pct" id="loaderPct">准备下载…</div>
+        <div class="loader-hint" id="loaderHint" hidden></div>
+      </div>
+
+      <div class="fallback-panel" id="fallbackPanel" role="alert" hidden>
+        <div class="fallback-head">
+          <svg class="fallback-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <div class="fallback-heading" id="fallbackHeading"></div>
+        </div>
+        <p class="fallback-body" id="fallbackBody"></p>
+        <p class="fallback-detail" id="fallbackDetail" hidden></p>
+        <div class="fallback-actions">
+          <a class="action-btn is-primary" id="tactileBtn" href="../tactilelab/"></a>
+          <button type="button" class="action-btn is-primary" id="retryBtn" hidden></button>
+          <a class="action-btn is-secondary" id="galleryBtn" href="../"></a>
+        </div>
+      </div>
     </div>
   </div>
 
   <script src="index.js"></script>
   <script>
-    (function () {{
+    (function () {
       var qp = new URLSearchParams(window.location.search).get('lang');
       var saved = '';
-      try {{ saved = localStorage.getItem('kaoru_gallery_lang') || ''; }} catch (e) {{}}
-      var lang = (qp === 'en' || qp === 'zh') ? qp : ((saved === 'en' || saved === 'zh') ? saved : ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en'));
+      try { saved = localStorage.getItem('kaoru_gallery_lang') || ''; } catch (e) {}
+      var lang = (qp === 'en' || qp === 'zh')
+        ? qp
+        : ((saved === 'en' || saved === 'zh')
+          ? saved
+          : ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en'));
       var isEn = lang === 'en';
       document.documentElement.lang = isEn ? 'en' : 'zh-CN';
-      var backLink = document.getElementById('backLink');
-      backLink.textContent = isEn ? '← Gallery' : '← 返回展馆';
-      backLink.href = '../?lang=' + lang;
-      document.getElementById('loaderTitle').textContent = isEn ? 'FruitPress · 3D Slicing Studio' : 'FruitPress · 切果解压室';
-      document.getElementById('loaderSub').textContent = isEn
-        ? 'Loading 3D walnut cutting board & real multi-fruit ASMR acoustics…'
-        : '正在准备 3D 胡桃木案板与真实切果声学…';
 
-      var GODOT_CONFIG = {godot_config_json};
-      var engine = new Engine(GODOT_CONFIG);
+      var galleryHref = '../?lang=' + lang;
+      var tactileHref = '../tactilelab/?lang=' + lang;
+
+      var canvasEl = document.getElementById('canvas');
       var statusEl = document.getElementById('status');
+      var backLink = document.getElementById('backLink');
+      var previewStage = document.getElementById('previewStage');
+      var progressWrap = document.getElementById('progressWrap');
+      var loaderSub = document.getElementById('loaderSub');
+      var progressTrack = document.getElementById('progressTrack');
       var fillEl = document.getElementById('progressFill');
       var pctEl = document.getElementById('loaderPct');
-      var noticeEl = document.getElementById('status-notice');
+      var hintEl = document.getElementById('loaderHint');
+      var fallbackPanel = document.getElementById('fallbackPanel');
+      var fallbackHeading = document.getElementById('fallbackHeading');
+      var fallbackBody = document.getElementById('fallbackBody');
+      var fallbackDetail = document.getElementById('fallbackDetail');
+      var tactileBtn = document.getElementById('tactileBtn');
+      var retryBtn = document.getElementById('retryBtn');
+      var galleryBtn = document.getElementById('galleryBtn');
 
-      function showError(msg) {{
-        noticeEl.style.display = 'block';
-        noticeEl.textContent = msg;
-      }}
+      backLink.textContent = isEn ? '← Gallery' : '← 返回展馆';
+      backLink.href = galleryHref;
+      tactileBtn.href = tactileHref;
+      galleryBtn.href = galleryHref;
+      galleryBtn.textContent = isEn ? 'Back to Gallery' : '返回展馆主页';
+      tactileBtn.textContent = isEn ? 'Play TactileLab (No WebGL 2)' : '去玩指尖解压盒（免 WebGL 2）';
+      retryBtn.textContent = isEn ? 'Reload Page' : '重新加载';
+      retryBtn.addEventListener('click', function () { window.location.reload(); });
 
-      if (!Engine.isWebGLAvailable(2)) {{
-        showError(isEn
-          ? 'WebGL 2 is required to run FruitPress in the browser.'
-          : '当前浏览器未开启 WebGL 2，无法运行 3D 切果解压室。');
+      document.getElementById('loaderTitle').textContent = isEn
+        ? 'FruitPress · 3D Slicing Studio'
+        : 'FruitPress · 切果解压室';
+      loaderSub.textContent = isEn
+        ? 'Connecting & preparing 3D walnut board and real ASMR audio…'
+        : '正在连接并准备 3D 胡桃木案板与真实切果声学…';
+      pctEl.textContent = isEn ? 'Connecting…' : '连接资源中…';
+
+      var inFallback = false;
+      var gameReady = false;
+      var receivedBytes = false;
+      var slowHintTimer = null;
+
+      function mountPromoVideo() {
+        if (previewStage.querySelector('video')) return;
+        previewStage.innerHTML = '';
+        var video = document.createElement('video');
+        video.src = '../assets/videos/fruitpress-promo.mp4';
+        video.poster = '../assets/plates/fruitpress-hero.jpg';
+        video.controls = true;
+        video.playsInline = true;
+        video.setAttribute('playsinline', '');
+        video.preload = 'metadata';
+        video.setAttribute('aria-label', isEn ? 'FruitPress 26s Pure ASMR gameplay film' : '切果解压室 26 秒纯 ASMR 实机宣传片');
+        previewStage.appendChild(video);
+      }
+
+      function enterFallback(kind, detail) {
+        if (inFallback || gameReady) return;
+        inFallback = true;
+        if (slowHintTimer) { clearTimeout(slowHintTimer); slowHintTimer = null; }
+
+        progressWrap.hidden = true;
+        statusEl.classList.add('is-fallback');
+        fallbackPanel.hidden = false;
+        mountPromoVideo();
+
+        if (kind === 'no-webgl2') {
+          fallbackHeading.textContent = isEn
+            ? 'WebGL 2 is unavailable in this browser'
+            : '当前浏览器未开启 WebGL 2，无法初始化 3D 画面';
+          fallbackBody.textContent = isEn
+            ? 'FruitPress runs on a real-time Godot 4 3D engine—it is not stuck downloading. Cloud browsers, GPU-less sandboxes, or browsers with hardware acceleration turned off cannot initialize WebGL 2. Open this page in local Chrome, Edge, or Safari to play, or watch the 26s pure ASMR gameplay film above.'
+            : '切果解压室由 Godot 4 实时 3D 引擎驱动，并非下载卡住——云浏览器、无 GPU 沙箱或关闭了硬件加速的浏览器无法初始化 WebGL 2 渲染环境。请改用本地 Chrome / Edge / Safari 开启硬件加速后游玩；也可以先在上方观看 26 秒纯 ASMR 实机演示。';
+          tactileBtn.hidden = false;
+          retryBtn.hidden = true;
+        } else {
+          fallbackHeading.textContent = isEn
+            ? 'Unable to launch the 3D slicing engine'
+            : '3D 切果引擎未能正常启动';
+          fallbackBody.textContent = isEn
+            ? 'The browser encountered an error while downloading or initializing the 3D bundle. Check your connection and reload, or watch the 26s gameplay film above.'
+            : '下载或初始化 3D 资源包时发生异常。请检查网络后重试，或先在上方观看 26 秒实机宣传片。';
+          tactileBtn.hidden = true;
+          retryBtn.hidden = false;
+        }
+
+        if (detail) {
+          fallbackDetail.textContent = detail;
+          fallbackDetail.hidden = false;
+        } else {
+          fallbackDetail.hidden = true;
+        }
+      }
+
+      function detectWebGL2() {
+        try {
+          var probe = document.createElement('canvas');
+          var gl = probe.getContext('webgl2', {
+            alpha: false,
+            antialias: false,
+            depth: true,
+            failIfMajorPerformanceCaveat: false
+          });
+          if (!gl || (typeof gl.isContextLost === 'function' && gl.isContextLost())) {
+            return false;
+          }
+          var ver = gl.getParameter(gl.VERSION);
+          var loseExt = gl.getExtension('WEBGL_lose_context');
+          if (loseExt) loseExt.loseContext();
+          return Boolean(ver);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      canvasEl.addEventListener('webglcontextcreationerror', function (ev) {
+        enterFallback('no-webgl2', ev && ev.statusMessage ? ev.statusMessage : '');
+      });
+
+      if (typeof Engine === 'undefined') {
+        enterFallback('runtime', isEn ? 'Engine script (index.js) failed to load.' : '引擎脚本 (index.js) 加载失败。');
         return;
-      }}
+      }
 
-      engine.startGame({{
-        onProgress: function (current, total) {{
-          if (total > 0) {{
-            var p = Math.min(100, Math.round((current / total) * 100));
-            fillEl.style.width = Math.max(4, p) + '%';
-            pctEl.textContent = p + '% (' + (current / 1048576).toFixed(1) + ' / ' + (total / 1048576).toFixed(1) + ' MB)';
-          }} else {{
+      if (!Engine.isWebGLAvailable(2) || !detectWebGL2()) {
+        enterFallback('no-webgl2');
+        return;
+      }
+
+      var GODOT_CONFIG = __GODOT_CONFIG_JSON__;
+      var engine = new Engine(GODOT_CONFIG);
+
+      slowHintTimer = setTimeout(function () {
+        if (!receivedBytes && !inFallback && !gameReady) {
+          hintEl.textContent = isEn
+            ? 'First visit fetches ~23 MB of 3D textures & audio from GitHub Pages…'
+            : '首次打开需拉取约 23 MB 3D 材质与原声包，正在等待响应…';
+          hintEl.hidden = false;
+        }
+      }, 6500);
+
+      engine.startGame({
+        onPrintError: function () {
+          var args = Array.prototype.slice.call(arguments);
+          console.error.apply(console, args);
+          var msg = args.join(' ');
+          if (!gameReady && /webgl\\s*2|unable to initialize.*video|failed to create.*webgl|display_server/i.test(msg)) {
+            enterFallback('no-webgl2', msg);
+          }
+        },
+        onProgress: function (current, total) {
+          if (inFallback) return;
+          if (current > 0) {
+            receivedBytes = true;
+            hintEl.hidden = true;
+          }
+          if (total > 0 && current > 0) {
+            var ratio = Math.min(1, current / total);
+            var pct = Math.min(100, Math.round(ratio * 100));
+            if (pct >= 100) {
+              progressTrack.classList.remove('is-indeterminate');
+              progressTrack.classList.add('is-compiling');
+              fillEl.style.transform = 'scaleX(1)';
+              loaderSub.textContent = isEn
+                ? 'Compiling WebAssembly & initializing WebGL 2 scene…'
+                : '正在编译 WebAssembly 并初始化 WebGL 2 场景…';
+              pctEl.textContent = '100%';
+            } else {
+              progressTrack.classList.remove('is-indeterminate', 'is-compiling');
+              fillEl.style.transform = 'scaleX(' + Math.max(0.03, ratio).toFixed(4) + ')';
+              loaderSub.textContent = isEn
+                ? 'Downloading 3D fruits, walnut board & ASMR acoustics…'
+                : '正在下载 3D 水果、胡桃木案板与真实切果声学…';
+              pctEl.textContent = pct + '%';
+            }
+          } else if (current > 0) {
             pctEl.textContent = (current / 1048576).toFixed(1) + ' MB';
-          }}
-        }},
-      }}).then(function () {{
-        fillEl.style.width = '100%';
+          }
+        }
+      }).then(function () {
+        if (inFallback) return;
+        gameReady = true;
+        if (slowHintTimer) { clearTimeout(slowHintTimer); slowHintTimer = null; }
+        progressTrack.classList.remove('is-indeterminate', 'is-compiling');
+        fillEl.style.transform = 'scaleX(1)';
         pctEl.textContent = isEn ? 'Ready' : '就绪';
-        setTimeout(function () {{
+        setTimeout(function () {
           statusEl.classList.add('is-hidden');
-          setTimeout(function () {{ statusEl.remove(); }}, 320);
-        }}, 120);
-      }}).catch(function (err) {{
+          setTimeout(function () { statusEl.remove(); }, 280);
+        }, 120);
+      }).catch(function (err) {
         console.error(err);
-        showError((isEn ? 'Failed to launch: ' : '加载失败：') + (err && err.message ? err.message : String(err)));
-      }});
-    }})();
+        var msg = err && err.message ? err.message : String(err);
+        if (/webgl/i.test(msg)) {
+          enterFallback('no-webgl2', msg);
+        } else {
+          enterFallback('runtime', msg);
+        }
+      });
+    })();
   </script>
 </body>
 </html>
 """
-    (out_dir / "index.html").write_text(shell_html, encoding="utf-8")
+    (out_dir / "index.html").write_text(
+        shell_template.replace("__GODOT_CONFIG_JSON__", godot_config_json),
+        encoding="utf-8",
+    )
 
 
 def main() -> None:

@@ -126,9 +126,12 @@ async function buildGallery() {
     .replace(/https:\/\/kaorumiyagawa\.github\.io/g, SITE_CONFIG.siteUrl.replace(/\/+$/, ''));
   fs.writeFileSync(path.join(distDir, 'index.html'), indexHtml, 'utf8');
 
-  // Copy 404.html & create .nojekyll
+  // Copy 404.html, privacy.html & create .nojekyll
   if (fs.existsSync(path.join(rootDir, '404.html'))) {
     fs.copyFileSync(path.join(rootDir, '404.html'), path.join(distDir, '404.html'));
+  }
+  if (fs.existsSync(path.join(rootDir, 'privacy.html'))) {
+    fs.copyFileSync(path.join(rootDir, 'privacy.html'), path.join(distDir, 'privacy.html'));
   }
   fs.writeFileSync(path.join(distDir, '.nojekyll'), '', 'utf8');
 
@@ -140,6 +143,9 @@ async function buildGallery() {
   // Copy bundled TactileLab into dist/tactilelab/ and inject live runtime config from site.config.js
   const distTactileDir = path.join(distDir, 'tactilelab');
   copyDir(vendorTactileDir, distTactileDir);
+  if (fs.existsSync(path.join(rootDir, 'privacy.html'))) {
+    fs.copyFileSync(path.join(rootDir, 'privacy.html'), path.join(distTactileDir, 'privacy.html'));
+  }
 
   // Copy bundled FruitPress WebGL2 HTML5 edition into dist/fruitpress/
   const vendorFruitPressDir = path.join(rootDir, 'vendor-bundles', 'fruitpress');
